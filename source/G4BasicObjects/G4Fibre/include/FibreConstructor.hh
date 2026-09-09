@@ -419,6 +419,23 @@ public:
 	 *
 	 *  This functon can be used to define multiple volumes in which the embedment is to be created.
 	 */
+	/**
+	 *  Function to set the thickness of the embedment (glue) layer around the
+	 *  G4Fibre, i.e. how far the embedment extends beyond the fibre's surface.\n
+	 *  This overrides the \em d_layer entry of the glue's property file. The
+	 *  thickness describes the assembly (the groove the fibre sits in), not the
+	 *  cement material, so it is naturally part of the geometry description --
+	 *  note in particular that a fixed groove implies a different thickness for
+	 *  every fibre diameter.\n
+	 *  Pass NAN to fall back to the property file's value.
+	 *
+	 *  <b> The value set by this function will only apply to the very next G4Fibre object that is created! </b>
+	 */
+	void SetEmbedmentThickness(G4double embedment_thickness)
+	{
+		G4Fibre::SetEmbedmentThicknessOverride(embedment_thickness);
+	}
+
 	void SetFibreGlued(G4String glue_property_file, G4String embedment_profile, std::vector<G4VPhysicalVolume *> volumes_with_embedment, G4String where_is_embedment_to_be_flush_with_fibre = "")
 	{
 		Glued = true;

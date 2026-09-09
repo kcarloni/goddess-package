@@ -785,5 +785,8 @@ void FibreConstructor::SetDefaults()
 	/** - the ends at which the G4Fibre%'s glue volume is to be flush with the G4Fibre ("" = none, "S" = start point, "E" = end point or "SE" = start and end point) \code WhereShouldEmbedmentBeFlushWithFibre = ""; \endcode */
 	WhereIsEmbedmentToBeFlushWithFibre = "";
 
+	/** - thickness of the G4Fibre%'s embedment (glue) layer, overriding the glue property file's \em d_layer \code G4Fibre::SetEmbedmentThicknessOverride(NAN); \endcode */
+	G4Fibre::SetEmbedmentThicknessOverride(NAN);
+
 	VolumesWithEmbedment.clear();
 }

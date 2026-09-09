@@ -2377,6 +2377,32 @@ public:
 		else return NAN;
 	}
 
+	/**
+	 *  Function to set an override for the embedment layer's thickness, which
+	 *  otherwise comes from the optical cement's property file (\em d_layer).\n
+	 *  The thickness is an assembly parameter (how wide the groove around the
+	 *  G4Fibre is), not a property of the cement material, so it belongs with
+	 *  the geometry description rather than with the material file.\n
+	 *  Set to NAN to fall back to the property file's value.
+	 *
+	 *  <b> The value set by this function will only apply to the very next
+	 *  G4Fibre object that is created! </b> (FibreConstructor::SetDefaults()
+	 *  resets it.) Geometry construction is single-threaded, so keeping this
+	 *  as class-wide state is safe.
+	 */
+	static void SetEmbedmentThicknessOverride(G4double embedment_thickness)
+	{
+		EmbedmentThicknessOverride = embedment_thickness;
+	}
+
+	/**
+	 *  @return <b> the embedment thickness override, or NAN if unset </b>
+	 */
+	static G4double GetEmbedmentThicknessOverride()
+	{
+		return EmbedmentThicknessOverride;
+	}
+
 private:
 	void SetDefaults();
 
@@ -2512,6 +2538,7 @@ private:
 	G4String WhereIsEmbedmentToBeFlushWithFibre;
 	std::vector<G4VPhysicalVolume *> VolumesWithEmbedment;
 	G4double EmbedmentThickness;
+	static G4double EmbedmentThicknessOverride;
 
 // Reflective/roughend/smooth fibre end
 	G4OpticalSurface * OptSurf_startPoint;

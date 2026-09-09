@@ -26,6 +26,11 @@
 
 
 
+// Embedment thickness supplied with the geometry instead of by the optical
+// cement's property file; NAN means "use the property file's d_layer".
+G4double G4Fibre::EmbedmentThicknessOverride = NAN;
+
+
 // class variables begin with capital letters, local variables with small letters
 
 
@@ -960,7 +965,10 @@ void G4Fibre::InitialiseVariables()
 
 	if(Glued)
 	{
-		if(OpticalCementProperties.containsNumber("d_layer")) EmbedmentThickness = OpticalCementProperties.getNumber("d_layer");
+		// The embedment thickness is an assembly parameter, so a value supplied
+		// with the geometry takes precedence over the cement's property file.
+		if(!std::isnan(EmbedmentThicknessOverride)) EmbedmentThickness = EmbedmentThicknessOverride;
+		else if(OpticalCementProperties.containsNumber("d_layer")) EmbedmentThickness = OpticalCementProperties.getNumber("d_layer");
 		else
 		{
 			std::cerr <<

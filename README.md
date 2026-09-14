@@ -4,8 +4,9 @@ A Geant4 extension providing object classes for scintillator tiles, optical
 fibres, wrappings and photon detectors, together with a library of measured
 material properties.
 
-This is a **fork** of the original GODDeSS package by Erik Dietz-Laursonn
-(RWTH Aachen), carrying fixes that are not upstream. See
+This is a **fork** of the original
+[GODDeSS package](https://git.rwth-aachen.de/3pia/forge/goddess-package) by
+Erik Dietz-Laursonn (RWTH Aachen), carrying fixes that are not upstream. See
 [`ATTRIBUTION.md`](ATTRIBUTION.md) for the full provenance — what is upstream,
 what was inherited from elsewhere, and what was changed here — plus the licence
 terms (CC BY-NC-SA 3.0).

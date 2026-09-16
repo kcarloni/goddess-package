@@ -6,6 +6,7 @@
 
 
 #include <G4OpticalPhysics.hh>
+#include <G4OpticalParameters.hh>
 
 
 
@@ -33,7 +34,20 @@ void OpticalCouplingConstructor::LoadPhysicsList( G4VModularPhysicsList * physic
 	 */
 // 	registerPhysics(physicsList, new G4OpticalPhysics(verbose));
 	G4OpticalPhysics* opticalPhysics = new G4OpticalPhysics(verbose);
-	opticalPhysics->SetWLSTimeProfile("exponential");
+
+	// Geant4 11.0 moved the optical settings off the physics constructor onto
+	// the G4OpticalParameters singleton, so they are process-wide now rather
+	// than per-instance.
+	//
+	// That matters here because GODDeSS repeats this same block in four
+	// constructors -- scintillator tile, fibre, photon detector and optical
+	// coupling -- and an application may instantiate several of them. Under
+	// 10.x each got its own settings; now the last one to run decides for all.
+	// It stays behaviour-preserving only because all four write these same two
+	// values. Any future divergence between them would become a silent,
+	// order-dependent bug, so they should be deduplicated into one place.
+	G4OpticalParameters* opticalParameters = G4OpticalParameters::Instance();
+	opticalParameters->SetWLSTimeProfile("exponential");
 // Configure (G4OpticalProcessIndex, G4bool)
    // Configure the physics constructor to use/not use a selected process. This method can only be called in PreInit> phase (before execution of ConstructProcess). The process is not added to particle's process manager and so it cannot be re-activated later in Idle> phase with the command /process/activate.
 // SetProcessVerbose (G4int, G4int)
@@ -45,7 +59,7 @@ void OpticalCouplingConstructor::LoadPhysicsList( G4VModularPhysicsList * physic
 // SetScintillationByParticleType (G4bool)
 // AddScintillationSaturation (G4EmSaturation *)
 // SetTrackSecondariesFirst (G4OpticalProcessIndex, G4bool)
-	opticalPhysics->SetFiniteRiseTime(true);
+	opticalParameters->SetScintFiniteRiseTime(true);
 	registerPhysics(physicsList, opticalPhysics);
 }
 

@@ -514,7 +514,51 @@ G4bool PropertyToolsManager::isConstantProperty(G4MaterialPropertyVector * prope
 // 	return true;
 // }
 
-// fix -- switch to GetConstPropertyMap() to suppress v. annoying G4 warnings
+namespace {
+
+/**
+ *  Collect a table's *set* property spectra, keyed by property name.
+ *
+ *  Geant4 11 stores these in a vector parallel to GetMaterialPropertyNames(),
+ *  with a null entry for every name that has no spectrum, so the null entries
+ *  are skipped here to recover "the properties this material actually has".
+ */
+std::map<G4String, G4MaterialPropertyVector*> namedProperties(const G4MaterialPropertiesTable* table)
+{
+    std::map<G4String, G4MaterialPropertyVector*> named;
+    const std::vector<G4String>& names = table->GetMaterialPropertyNames();
+    const std::vector<G4MaterialPropertyVector*>& properties = table->GetProperties();
+
+    for (size_t i = 0; i < properties.size() && i < names.size(); ++i) {
+        if (properties[i] != nullptr) {
+            named[names[i]] = properties[i];
+        }
+    }
+    return named;
+}
+
+/**
+ *  Collect a table's *set* constant properties, keyed by property name.
+ *
+ *  The second element of each pair is Geant4's "this value was actually set"
+ *  flag; entries without it carry a default that was never assigned.
+ */
+std::map<G4String, G4double> namedConstProperties(const G4MaterialPropertiesTable* table)
+{
+    std::map<G4String, G4double> named;
+    const std::vector<G4String>& names = table->GetMaterialConstPropertyNames();
+    const std::vector<std::pair<G4double, G4bool>>& constProperties = table->GetConstProperties();
+
+    for (size_t i = 0; i < constProperties.size() && i < names.size(); ++i) {
+        if (constProperties[i].second) {
+            named[names[i]] = constProperties[i].first;
+        }
+    }
+    return named;
+}
+
+}  // namespace
+
 G4bool PropertyToolsManager::sameMaterials(G4Material* material1, G4Material* material2)
 {
     // Basic checks: number of elements and density
@@ -538,32 +582,41 @@ G4bool PropertyToolsManager::sameMaterials(G4Material* material1, G4Material* ma
         return (propertiesTable1 == nullptr && propertiesTable2 == nullptr);
     }
 
-    // New API: integer-keyed maps
-    const std::map<G4int, G4MaterialPropertyVector*>* propertiesMap1 =
-        propertiesTable1->GetPropertyMap();
-    const std::map<G4int, G4MaterialPropertyVector*>* propertiesMap2 =
-        propertiesTable2->GetPropertyMap();
+    // Geant4 11.0 replaced the integer-keyed maps (GetPropertyMap() /
+    // GetConstPropertyMap()) with dense, index-aligned vectors: entry i of
+    // GetProperties() is the spectrum named by entry i of
+    // GetMaterialPropertyNames(), and a property that was never set is a null
+    // entry rather than an absent key.
+    //
+    // That index space is per-table -- the standard property names are seeded
+    // in a fixed order, but a custom key is appended when it is first added,
+    // so two tables holding the same custom properties added in a different
+    // order would disagree on indices. Comparing by name instead keeps this
+    // function answering the question it is named for.
+    const std::map<G4String, G4MaterialPropertyVector*> propertiesMap1 =
+        namedProperties(propertiesTable1);
+    const std::map<G4String, G4MaterialPropertyVector*> propertiesMap2 =
+        namedProperties(propertiesTable2);
 
-    const std::map<G4int, G4double>* constPropertiesMap1 =
-        propertiesTable1->GetConstPropertyMap();
-    const std::map<G4int, G4double>* constPropertiesMap2 =
-        propertiesTable2->GetConstPropertyMap();
+    const std::map<G4String, G4double> constPropertiesMap1 =
+        namedConstProperties(propertiesTable1);
+    const std::map<G4String, G4double> constPropertiesMap2 =
+        namedConstProperties(propertiesTable2);
 
     // Compare the number of properties
-    if (propertiesMap1->size() != propertiesMap2->size()
-        || constPropertiesMap1->size() != constPropertiesMap2->size()) {
+    if (propertiesMap1.size() != propertiesMap2.size()
+        || constPropertiesMap1.size() != constPropertiesMap2.size()) {
         return false;
     }
 
-    // Compare constant properties (same set of keys, same values)
-    for (auto itC1 = constPropertiesMap1->begin();
-         itC1 != constPropertiesMap1->end(); ++itC1)
+    // Compare constant properties (same set of names, same values)
+    for (auto itC1 = constPropertiesMap1.begin();
+         itC1 != constPropertiesMap1.end(); ++itC1)
     {
-        G4int key = itC1->first;
-        auto itC2 = constPropertiesMap2->find(key);
+        auto itC2 = constPropertiesMap2.find(itC1->first);
 
-        // key not found in second table
-        if (itC2 == constPropertiesMap2->end()) {
+        // name not found in second table
+        if (itC2 == constPropertiesMap2.end()) {
             return false;
         }
 
@@ -574,14 +627,13 @@ G4bool PropertyToolsManager::sameMaterials(G4Material* material1, G4Material* ma
     }
 
     // Compare property spectra
-    for (auto it1 = propertiesMap1->begin();
-         it1 != propertiesMap1->end(); ++it1)
+    for (auto it1 = propertiesMap1.begin();
+         it1 != propertiesMap1.end(); ++it1)
     {
-        G4int key = it1->first;
-        auto it2 = propertiesMap2->find(key);
+        auto it2 = propertiesMap2.find(it1->first);
 
-        // spectrum with this key not found in second table
-        if (it2 == propertiesMap2->end()) {
+        // spectrum with this name not found in second table
+        if (it2 == propertiesMap2.end()) {
             return false;
         }
 

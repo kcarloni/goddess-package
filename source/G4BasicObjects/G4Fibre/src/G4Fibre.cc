@@ -2225,15 +2225,39 @@ void G4Fibre::DefineCoreMaterialProperties()
 	if(IsScinti)
 	{
 		mpt_FibreCore->AddProperty("ABSLENGTH", attenuationLength_FibreCore);
-		if(fastLightOutput_Scinti) mpt_FibreCore->AddProperty("FASTCOMPONENT", fastLightOutput_Scinti);
-		if(slowLightOutput_Scinti) mpt_FibreCore->AddProperty("SLOWCOMPONENT", slowLightOutput_Scinti);
+		// Scintillation properties, in the Geant4 11 naming.
+		//
+		// 11.0 renamed the FAST/SLOW pair to numbered components and replaced
+		// YIELDRATIO with per-component yields. The renames are mechanical; the
+		// yield is not. YIELDRATIO was the fraction of the light emitted in the
+		// fast component, while SCINTILLATIONYIELD1/2 are per-component weights
+		// that G4Scintillation normalises by their own sum -- so a fast fraction
+		// f becomes the pair (f, 1-f).
+		//
+		// Unknown property keys now raise a fatal exception instead of a warning,
+		// so leaving the old names in place aborts the run while the geometry is
+		// being built rather than quietly producing no scintillation light.
+		if(fastLightOutput_Scinti) mpt_FibreCore->AddProperty("SCINTILLATIONCOMPONENT1", fastLightOutput_Scinti);
+		if(slowLightOutput_Scinti) mpt_FibreCore->AddProperty("SCINTILLATIONCOMPONENT2", slowLightOutput_Scinti);
 		mpt_FibreCore->AddConstProperty("SCINTILLATIONYIELD", scintillationYield);
 		mpt_FibreCore->AddConstProperty("RESOLUTIONSCALE", intrinsicResolutionFactor);
-		if(fastLightOutput_Scinti && fastDecayTime_Scinti) mpt_FibreCore->AddConstProperty("FASTTIMECONSTANT", fastDecayTime_Scinti);
-		if(slowLightOutput_Scinti && slowDecayTime_Scinti) mpt_FibreCore->AddConstProperty("SLOWTIMECONSTANT", slowDecayTime_Scinti);
-		if(fastLightOutput_Scinti && fastRiseTime_Scinti) mpt_FibreCore->AddConstProperty("FASTSCINTILLATIONRISETIME", fastRiseTime_Scinti);
-		if(slowLightOutput_Scinti && slowRiseTime_Scinti) mpt_FibreCore->AddConstProperty("SLOWSCINTILLATIONRISETIME", slowRiseTime_Scinti);
-		if(fastLightOutput_Scinti && slowLightOutput_Scinti) mpt_FibreCore->AddConstProperty("YIELDRATIO", fastDecayFraction_Scinti);
+		if(fastLightOutput_Scinti && fastDecayTime_Scinti) mpt_FibreCore->AddConstProperty("SCINTILLATIONTIMECONSTANT1", fastDecayTime_Scinti);
+		if(slowLightOutput_Scinti && slowDecayTime_Scinti) mpt_FibreCore->AddConstProperty("SCINTILLATIONTIMECONSTANT2", slowDecayTime_Scinti);
+		if(fastLightOutput_Scinti && fastRiseTime_Scinti) mpt_FibreCore->AddConstProperty("SCINTILLATIONRISETIME1", fastRiseTime_Scinti);
+		if(slowLightOutput_Scinti && slowRiseTime_Scinti) mpt_FibreCore->AddConstProperty("SCINTILLATIONRISETIME2", slowRiseTime_Scinti);
+		if(fastLightOutput_Scinti && slowLightOutput_Scinti)
+		{
+			mpt_FibreCore->AddConstProperty("SCINTILLATIONYIELD1", fastDecayFraction_Scinti);
+			mpt_FibreCore->AddConstProperty("SCINTILLATIONYIELD2", 1. - fastDecayFraction_Scinti);
+		}
+		else if(slowLightOutput_Scinti)
+		{
+			// Slow component only. Geant4 defaults to yield1=1, yield2=0, which
+			// would route every photon into component 1 -- which has no spectrum
+			// in this case -- so the weights must be stated explicitly.
+			mpt_FibreCore->AddConstProperty("SCINTILLATIONYIELD1", 0.);
+			mpt_FibreCore->AddConstProperty("SCINTILLATIONYIELD2", 1.);
+		}
 	}
 	else if(IsWLS)
 	{

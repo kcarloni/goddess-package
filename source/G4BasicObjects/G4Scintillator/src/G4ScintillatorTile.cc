@@ -553,15 +553,39 @@ void G4ScintillatorTile::DefineScintillatorMaterialProperties()
 	G4MaterialPropertiesTable * MPT_Scinti = new G4MaterialPropertiesTable();
 	MPT_Scinti->AddProperty("RINDEX", refractiveIndex_Scinti);
 	MPT_Scinti->AddProperty("ABSLENGTH", attenuationLength_Scinti);
-	if(fastLightOutput_Scinti) MPT_Scinti->AddProperty("FASTCOMPONENT", fastLightOutput_Scinti);
-	if(slowLightOutput_Scinti) MPT_Scinti->AddProperty("SLOWCOMPONENT", slowLightOutput_Scinti);
+	// Scintillation properties, in the Geant4 11 naming.
+	//
+	// 11.0 renamed the FAST/SLOW pair to numbered components and replaced
+	// YIELDRATIO with per-component yields. The renames are mechanical; the
+	// yield is not. YIELDRATIO was the fraction of the light emitted in the
+	// fast component, while SCINTILLATIONYIELD1/2 are per-component weights
+	// that G4Scintillation normalises by their own sum -- so a fast fraction
+	// f becomes the pair (f, 1-f).
+	//
+	// Unknown property keys now raise a fatal exception instead of a warning,
+	// so leaving the old names in place aborts the run while the geometry is
+	// being built rather than quietly producing no scintillation light.
+	if(fastLightOutput_Scinti) MPT_Scinti->AddProperty("SCINTILLATIONCOMPONENT1", fastLightOutput_Scinti);
+	if(slowLightOutput_Scinti) MPT_Scinti->AddProperty("SCINTILLATIONCOMPONENT2", slowLightOutput_Scinti);
 	MPT_Scinti->AddConstProperty("SCINTILLATIONYIELD", scintillationyield);
 	MPT_Scinti->AddConstProperty("RESOLUTIONSCALE", intrinsicResolutionFactor);
-	if(fastLightOutput_Scinti && fastScintiDecayTime) MPT_Scinti->AddConstProperty("FASTTIMECONSTANT", fastScintiDecayTime);
-	if(slowLightOutput_Scinti && slowScintiDecayTime) MPT_Scinti->AddConstProperty("SLOWTIMECONSTANT", slowScintiDecayTime);
-	if(fastLightOutput_Scinti && fastScintiRiseTime) MPT_Scinti->AddConstProperty("FASTSCINTILLATIONRISETIME", fastScintiRiseTime);
-	if(slowLightOutput_Scinti && slowScintiRiseTime) MPT_Scinti->AddConstProperty("SLOWSCINTILLATIONRISETIME", slowScintiRiseTime);
-	if(fastLightOutput_Scinti && slowLightOutput_Scinti) MPT_Scinti->AddConstProperty("YIELDRATIO", fastScintiDecayFraction);
+	if(fastLightOutput_Scinti && fastScintiDecayTime) MPT_Scinti->AddConstProperty("SCINTILLATIONTIMECONSTANT1", fastScintiDecayTime);
+	if(slowLightOutput_Scinti && slowScintiDecayTime) MPT_Scinti->AddConstProperty("SCINTILLATIONTIMECONSTANT2", slowScintiDecayTime);
+	if(fastLightOutput_Scinti && fastScintiRiseTime) MPT_Scinti->AddConstProperty("SCINTILLATIONRISETIME1", fastScintiRiseTime);
+	if(slowLightOutput_Scinti && slowScintiRiseTime) MPT_Scinti->AddConstProperty("SCINTILLATIONRISETIME2", slowScintiRiseTime);
+	if(fastLightOutput_Scinti && slowLightOutput_Scinti)
+	{
+		MPT_Scinti->AddConstProperty("SCINTILLATIONYIELD1", fastScintiDecayFraction);
+		MPT_Scinti->AddConstProperty("SCINTILLATIONYIELD2", 1. - fastScintiDecayFraction);
+	}
+	else if(slowLightOutput_Scinti)
+	{
+		// Slow component only. Geant4 defaults to yield1=1, yield2=0, which
+		// would route every photon into component 1 -- which has no spectrum
+		// in this case -- so the weights must be stated explicitly.
+		MPT_Scinti->AddConstProperty("SCINTILLATIONYIELD1", 0.);
+		MPT_Scinti->AddConstProperty("SCINTILLATIONYIELD2", 1.);
+	}
 	Material_Scinti->SetMaterialPropertiesTable(MPT_Scinti);
 }
 

@@ -788,5 +788,8 @@ void FibreConstructor::SetDefaults()
 	/** - thickness of the G4Fibre%'s embedment (glue) layer, overriding the glue property file's \em d_layer \code G4Fibre::SetEmbedmentThicknessOverride(NAN); \endcode */
 	G4Fibre::SetEmbedmentThicknessOverride(NAN);
 
+	/** - full width of the G4Fibre (round: diameter, quadratic: edge length), overriding the fibre property file's \em radius / \em edge_length \code G4Fibre::SetFibreWidthOverride(NAN); \endcode */
+	G4Fibre::SetFibreWidthOverride(NAN);
+
 	VolumesWithEmbedment.clear();
 }

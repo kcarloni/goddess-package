@@ -436,6 +436,22 @@ public:
 		G4Fibre::SetEmbedmentThicknessOverride(embedment_thickness);
 	}
 
+	/**
+	 *  Function to set the full transverse width of the G4Fibre: the diameter
+	 *  of a round fibre, or the edge length of a quadratic one.\n
+	 *  This overrides the \em radius (round) / \em edge_length (quadratic)
+	 *  entry of the fibre's property file, so a single property file per fibre
+	 *  type can be used at any size. Cladding/coating thicknesses are relative
+	 *  to the fibre radius and scale with it.\n
+	 *  Pass NAN to fall back to the property file's value.
+	 *
+	 *  <b> The value set by this function will only apply to the very next G4Fibre object that is created! </b>
+	 */
+	void SetFibreWidth(G4double fibre_width)
+	{
+		G4Fibre::SetFibreWidthOverride(fibre_width);
+	}
+
 	void SetFibreGlued(G4String glue_property_file, G4String embedment_profile, std::vector<G4VPhysicalVolume *> volumes_with_embedment, G4String where_is_embedment_to_be_flush_with_fibre = "")
 	{
 		Glued = true;

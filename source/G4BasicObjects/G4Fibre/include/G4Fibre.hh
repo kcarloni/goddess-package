@@ -2403,6 +2403,33 @@ public:
 		return EmbedmentThicknessOverride;
 	}
 
+	/**
+	 *  Function to set an override for the fibre's full transverse width,
+	 *  which otherwise comes from the fibre's property file: the diameter
+	 *  (2 x \em radius) of a round fibre, or the \em edge_length of a
+	 *  quadratic one.\n
+	 *  The fibre size is a geometry choice, not a property of the fibre
+	 *  material, so one property file can then serve every diameter. All
+	 *  layer radii are relative (\em R_rel_...) and follow automatically.\n
+	 *  Set to NAN to fall back to the property file's value.
+	 *
+	 *  <b> The value set by this function will only apply to the very next
+	 *  G4Fibre object that is created! </b> (FibreConstructor::SetDefaults()
+	 *  resets it.)
+	 */
+	static void SetFibreWidthOverride(G4double fibre_width)
+	{
+		FibreWidthOverride = fibre_width;
+	}
+
+	/**
+	 *  @return <b> the fibre width override, or NAN if unset </b>
+	 */
+	static G4double GetFibreWidthOverride()
+	{
+		return FibreWidthOverride;
+	}
+
 private:
 	void SetDefaults();
 
@@ -2539,6 +2566,7 @@ private:
 	std::vector<G4VPhysicalVolume *> VolumesWithEmbedment;
 	G4double EmbedmentThickness;
 	static G4double EmbedmentThicknessOverride;
+	static G4double FibreWidthOverride;
 
 // Reflective/roughend/smooth fibre end
 	G4OpticalSurface * OptSurf_startPoint;

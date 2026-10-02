@@ -30,6 +30,10 @@
 // cement's property file; NAN means "use the property file's d_layer".
 G4double G4Fibre::EmbedmentThicknessOverride = NAN;
 
+// Full fibre width (round: diameter, quadratic: edge length) supplied with the
+// geometry instead of by the fibre's property file; NAN means "use the file".
+G4double G4Fibre::FibreWidthOverride = NAN;
+
 
 // class variables begin with capital letters, local variables with small letters
 
@@ -1046,7 +1050,10 @@ void G4Fibre::InitialiseVariables()
 
 	if(FibreRound)
 	{
-		if(FibreProperties.containsNumber("radius")) FibreRadius = FibreProperties.getNumber("radius");
+		// the fibre size is a geometry parameter, so a value supplied with the
+		// geometry takes precedence over the fibre's property file
+		if(!std::isnan(FibreWidthOverride)) FibreRadius = FibreWidthOverride / 2.;
+		else if(FibreProperties.containsNumber("radius")) FibreRadius = FibreProperties.getNumber("radius");
 		else
 		{
 			std::cerr <<
@@ -1075,7 +1082,8 @@ void G4Fibre::InitialiseVariables()
 	}
 	else
 	{
-		if(FibreProperties.containsNumber("edge_length")) FibreEdgeLength = FibreProperties.getNumber("edge_length");
+		if(!std::isnan(FibreWidthOverride)) FibreEdgeLength = FibreWidthOverride;
+		else if(FibreProperties.containsNumber("edge_length")) FibreEdgeLength = FibreProperties.getNumber("edge_length");
 		else
 		{
 			std::cerr <<

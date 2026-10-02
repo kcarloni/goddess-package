@@ -6,13 +6,19 @@
 
 
 #include <G4Sphere.hh>
+#include <G4Tubs.hh>
 #include <G4SubtractionSolid.hh>
+#include <G4Exception.hh>
 #include <G4PVPlacement.hh>
 #include <G4LogicalBorderSurface.hh>
 #include <G4LogicalSkinSurface.hh>
 #include <G4VisAttributes.hh>
 
 #include <G4ScintillatorTile.hh>
+
+#include <algorithm>
+#include <cmath>
+#include <string>
 
 
 
@@ -26,6 +32,15 @@
 void G4ScintillatorTile::ConstructScintiVolume()
 {
 // solids (dimensions):
+
+	if(RingShape.enabled)
+	{
+		if(TwinTile) G4Exception("G4ScintillatorTile::ConstructScintiVolume()", "InvalidSetup", FatalException, ("Scintillator '" + ScintillatorName + "': a ring tile cannot be a twin tile.").c_str());
+		if(CutDimple) G4Exception("G4ScintillatorTile::ConstructScintiVolume()", "InvalidSetup", FatalException, ("Scintillator '" + ScintillatorName + "': a ring tile cannot have a dimple.").c_str());
+
+		// the tile's dimensions are its bounding box
+		Dimensions = G4ThreeVector(2. * RingShape.outerRadius, 2. * RingShape.outerRadius, RingShape.thickness);
+	}
 
 	G4double twinTileAirGap = 0.;
 	G4double twinTileReflectorWidth = 0.;
@@ -63,7 +78,9 @@ void G4ScintillatorTile::ConstructScintiVolume()
 	}
 
 	G4String scintillator_solid_name = ScintillatorName + "_solid";
-	G4VSolid * scintillator_solid = new G4Box(scintillator_solid_name, Dimensions.x() / 2., Dimensions.y() / 2., Dimensions.z() / 2.);
+	G4VSolid * scintillator_solid = 0;
+	if(RingShape.enabled) scintillator_solid = BuildRingSolid(RingShape, 0., scintillator_solid_name);
+	else scintillator_solid = new G4Box(scintillator_solid_name, Dimensions.x() / 2., Dimensions.y() / 2., Dimensions.z() / 2.);
 
 	if(CutDimple)
 	{
@@ -139,6 +156,60 @@ void G4ScintillatorTile::ConstructScintiVolume()
 //      one has to define adjacent volumes in the simulation that butt up with the various sides
 //      and are made of the same physical material as the mother.
 	ConstructScintiSurface();
+}
+
+
+
+/**
+ *  Function to build the solid of a ring tile (see G4ScintillatorRingShape), grown outwards by \em delta >= 0 in every direction:
+ *  G4Tubs(innerRadius - delta, outerRadius + delta, thickness / 2 + delta), minus one half-space per flat, beyond the plane p * n = d + delta.
+ *  Growing by delta keeps every face parallel to the tile's, so the solids for delta = a < b enclose a shell of thickness >= b - a (used by G4Wrapping).
+ */
+G4VSolid * G4ScintillatorTile::BuildRingSolid(const G4ScintillatorRingShape & ring_shape, G4double delta, G4String solid_name)
+{
+	const G4double rMin = ring_shape.innerRadius;
+	const G4double rMax = ring_shape.outerRadius;
+	const G4double halfFlatWidth = ring_shape.flatWidth / 2.;
+
+	if(!(rMin >= 0. && rMax > rMin && ring_shape.thickness > 0.))
+		G4Exception("G4ScintillatorTile::BuildRingSolid()", "InvalidSetup", FatalException, ("Ring '" + solid_name + "': need 0 <= rmin < rmax and thickness > 0.").c_str());
+	if(!(delta >= 0.))
+		G4Exception("G4ScintillatorTile::BuildRingSolid()", "InvalidSetup", FatalException, ("Ring '" + solid_name + "': the growth delta must be >= 0.").c_str());
+
+	G4double flatDistance = NAN;
+	if(ring_shape.flatAngles.size())
+	{
+		if(!(halfFlatWidth > 0. && halfFlatWidth < rMax))
+			G4Exception("G4ScintillatorTile::BuildRingSolid()", "InvalidSetup", FatalException, ("Ring '" + solid_name + "': need 0 < flat_width < 2 * rmax.").c_str());
+		flatDistance = std::sqrt(rMax * rMax - halfFlatWidth * halfFlatWidth);
+		if(!(flatDistance > rMin))
+			G4Exception("G4ScintillatorTile::BuildRingSolid()", "InvalidSetup", FatalException, ("Ring '" + solid_name + "': the flats would cut into the bore (sqrt(rmax^2 - (flat_width/2)^2) <= rmin).").c_str());
+	}
+
+	const G4double grownRMin = std::max(0., rMin - delta);
+	const G4double grownRMax = rMax + delta;
+	const G4double grownHalfZ = ring_shape.thickness / 2. + delta;
+
+	const size_t nFlats = ring_shape.flatAngles.size();
+	G4VSolid * solid = new G4Tubs(nFlats ? solid_name + "_tubs" : solid_name, grownRMin, grownRMax, grownHalfZ, 0., CLHEP::twopi);
+	if(!nFlats) return solid;
+
+	// one half-space cutter (a large box) shared by all flats: its inner face lies on the flat's plane
+	const G4double cutterHalfLength = grownRMax + grownHalfZ + 1. * CLHEP::mm;
+	G4VSolid * cutter_solid = new G4Box(solid_name + "_flatCutter", cutterHalfLength, cutterHalfLength, cutterHalfLength);
+
+	for(size_t i = 0; i < nFlats; i++)
+	{
+		const G4double phi = ring_shape.flatAngles[i];
+		G4RotationMatrix cutterRotation;
+		cutterRotation.rotateZ(phi);
+		const G4ThreeVector cutterPosition = G4ThreeVector(std::cos(phi), std::sin(phi), 0.) * (flatDistance + delta + cutterHalfLength);
+
+		G4String name = (i + 1 == nFlats) ? solid_name : solid_name + "_flat" + std::to_string(i);
+		solid = new G4SubtractionSolid(name, solid, cutter_solid, G4Transform3D(cutterRotation, cutterPosition));
+	}
+
+	return solid;
 }
 
 

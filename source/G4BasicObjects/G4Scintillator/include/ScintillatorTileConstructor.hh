@@ -171,6 +171,25 @@ public:
 	}
 
 	/**
+	 *  Function to make the next G4ScintillatorTile an annular ("ring") tile instead of a box (see G4ScintillatorRingShape):
+	 *  a ring of radii \em inner_radius and \em outer_radius and full thickness \em thickness about the tile's local z axis,
+	 *  with one flat of chord width \em flat_width cut into the outer rim at each angle in \em flat_angles (may be empty).
+	 *  The \em scintillator_dimensions passed to ConstructScintillator() are then ignored; the tile's dimensions become its bounding box.
+	 *  Ring tiles cannot be twin tiles or have a dimple.
+	 *
+	 *  <b> The value set by this function will only apply to the very next G4ScintillatorTile or G4Wrapping object that is created! </b>
+	 */
+	void SetScintillatorRingShape(G4double inner_radius, G4double outer_radius, G4double thickness, std::vector<G4double> flat_angles, G4double flat_width)
+	{
+		ScintillatorRingShape.enabled = true;
+		ScintillatorRingShape.innerRadius = inner_radius;
+		ScintillatorRingShape.outerRadius = outer_radius;
+		ScintillatorRingShape.thickness = thickness;
+		ScintillatorRingShape.flatAngles = flat_angles;
+		ScintillatorRingShape.flatWidth = flat_width;
+	}
+
+	/**
 	 *  Function to make the next G4ScintillatorTile or G4Wrapping being constructed with a sensitive detector.
 	 *
 	 *  <b> The value set by this function will only apply to the very next G4ScintillatorTile or G4Wrapping object that is created! </b>
@@ -277,6 +296,7 @@ private:
 	G4ThreeVector ScintillatorDimpleCentrePosition;
 	G4bool ScintillatorTwinTile;
 	G4String ScintillatorTwinTilePropertyFile;
+	G4ScintillatorRingShape ScintillatorRingShape;
 	G4VPhysicalVolume * WrappingMotherVolume_physical;
 	G4String WrappingName;
 	G4bool WrappingCutVolumesSet;

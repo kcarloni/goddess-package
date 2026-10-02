@@ -16,6 +16,9 @@
 #include <G4OpticalSurface.hh>
 #include <G4Material.hh>
 #include <G4SDManager.hh>
+#include <G4VSolid.hh>
+
+#include <vector>
 
 #include <GoddessProperties.hh>
 #include <PropertyToolsManager.hh>
@@ -26,6 +29,28 @@
 
 
 // class variables begin with capital letters, local variables with small letters
+
+
+
+/**
+ *  Optional annular ("ring") tile shape. When \em enabled, the tile is a G4Tubs(innerRadius, outerRadius, thickness / 2) about the tile's local z axis,
+ *  with one sanded flat cut into the outer rim for each angle in \em flatAngles: everything beyond the plane p * n = d is removed,
+ *  where n = (cos(phi), sin(phi), 0) and d = sqrt(outerRadius^2 - (flatWidth / 2)^2), i.e. each flat is a chord of width \em flatWidth.
+ *  Ring tiles cannot be twin tiles and cannot have a dimple. A default-constructed shape is disabled, i.e. the usual box tile is built.
+ */
+struct G4ScintillatorRingShape
+{
+	G4bool enabled;				/**< build a ring tile instead of a box tile */
+	G4double innerRadius;			/**< inner radius of the ring */
+	G4double outerRadius;			/**< outer radius of the ring */
+	G4double thickness;			/**< full thickness along the tile's local z axis */
+	std::vector<G4double> flatAngles;	/**< azimuthal angles (around the local z axis) of the flats' outward normals */
+	G4double flatWidth;			/**< chord width of each flat */
+
+	G4ScintillatorRingShape()
+	: enabled(false), innerRadius(0.), outerRadius(0.), thickness(0.), flatWidth(0.)
+	{}
+};
 
 
 
@@ -59,7 +84,8 @@ public:
 			    PropertyToolsManager * propertyTools,				/**< pointer to the PropertyToolsManager that is to be used */
 			    G4OpticalSurfaceModel surfaceModel,					/**< model for the optical surfaces */
 			    G4OpticalSurfaceFinish surfaceFinish,				/**< finish for the optical surfaces */
-			    GODDeSS_DataStorage * dataStorage					/**< pointer to the GODDeSS_DataStorage that is to be used */
+			    GODDeSS_DataStorage * dataStorage,					/**< pointer to the GODDeSS_DataStorage that is to be used */
+			    G4ScintillatorRingShape ring_shape = G4ScintillatorRingShape()	/**< optional ring shape (default: disabled, i.e. a box tile) */
 			  )
 	// initialising the variables (doing it with default values, "" or "0" is just to prevent errors from wrongly initialised variables), this has to be done in the order of their appearance in the hh-file:
 	: SearchOverlaps(searchOverlaps)
@@ -75,6 +101,7 @@ public:
 	, DimpleRadius(dimple_radius)
 	, DimpleCentrePosition(dimple_centre_relative_to_scintillator_centre)
 	, TwinTile(twin_tile)
+	, RingShape(ring_shape)
 	{
 		if(reference_volume != MotherVolume_physical && reference_volume->GetMotherLogical() != MotherVolume_physical->GetLogicalVolume() && reference_transformation == G4Transform3D()) G4cerr << G4endl << "The reference volume is neither located in the mother volume nor is it the mother volume. This might lead to geometry problems, if no transformation between mother volume and reference volume's mother volume is defined!" << G4endl << G4endl;
 
@@ -137,7 +164,8 @@ public:
 			    G4OpticalSurfaceModel surfaceModel,					/**< model for the optical surfaces */
 			    G4OpticalSurfaceFinish surfaceFinish,				/**< finish for the optical surfaces */
 			    GODDeSS_DataStorage * dataStorage,					/**< pointer to the GODDeSS_DataStorage that is to be used */
-			    G4Transform3D replication_transf					/**< transformation of each replication, relative to the previous one */
+			    G4Transform3D replication_transf,					/**< transformation of each replication, relative to the previous one */
+			    G4ScintillatorRingShape ring_shape = G4ScintillatorRingShape()	/**< optional ring shape (default: disabled, i.e. a box tile) */
 			  )
 	// initialising the variables (doing it with default values, "" or "0" is just to prevent errors from wrongly initialised variables), this has to be done in the order of their appearance in the hh-file:
 	: SearchOverlaps(searchOverlaps)
@@ -153,6 +181,7 @@ public:
 	, DimpleRadius(dimple_radius)
 	, DimpleCentrePosition(dimple_centre_relative_to_scintillator_centre)
 	, TwinTile(twin_tile)
+	, RingShape(ring_shape)
 	{
 		if(reference_volume != MotherVolume_physical && reference_volume->GetMotherLogical() != MotherVolume_physical->GetLogicalVolume() && reference_transformation == G4Transform3D()) G4cerr << G4endl << "The reference volume is neither located in the mother volume nor is it the mother volume. This might lead to geometry problems, if no transformation between mother volume and reference volume's mother volume is defined!" << G4endl << G4endl;
 
@@ -264,7 +293,7 @@ public:
 
 	/** @return pointer to the basic solid volume of the G4ScintillatorTile, i.e. the solid volume before the dimple has been cut of the G4ScintillatorTile */
 	G4Box * GetScintillator_basicSolidVolume()
-	{ return (G4Box *) GetScintillator_solidVolume()->GetConstituentSolid(0); }
+	{ return dynamic_cast<G4Box *>(GetScintillator_solidVolume()->GetConstituentSolid(0)); }   // 0 if there is no G4Box constituent (e.g. a ring tile)
 
 	/**
 	 *  @return <b> if the G4ScintillatorTile is a twin tile: </b> pointer to the solid volume of the twin tile's reflective layer
@@ -345,6 +374,25 @@ public:
 	G4bool IsTwinTile()
 	{ return TwinTile; }
 
+	/** @return G4bool, if the G4ScintillatorTile is a ring tile (see G4ScintillatorRingShape) */
+	G4bool IsRing()
+	{ return RingShape.enabled; }
+
+	/** @return the ring shape (disabled for box tiles) */
+	const G4ScintillatorRingShape & GetRingShape()
+	{ return RingShape; }
+
+	/**
+	 *  @return a new solid with the ring tile's shape, grown outwards by \em delta >= 0 in every direction:
+	 *  G4Tubs(innerRadius - delta, outerRadius + delta, thickness / 2 + delta) minus the flats' half-spaces moved out by \em delta.
+	 *  The tile itself is built with \em delta = 0. Only meaningful for ring tiles.
+	 */
+	G4VSolid * GetGrownRingSolid(G4double delta, G4String solid_name)
+	{ return BuildRingSolid(RingShape, delta, solid_name); }
+
+	/** @return a new solid with the shape of \em ring_shape, grown outwards by \em delta (see GetGrownRingSolid()) */
+	static G4VSolid * BuildRingSolid(const G4ScintillatorRingShape & ring_shape, G4double delta, G4String solid_name);
+
 
 
 private:
@@ -396,6 +444,9 @@ private:
 	G4bool TwinTileReflectorIsMetal;
 	G4VPhysicalVolume * TwinTileReflector_physical;
 	G4OpticalSurface * OptSurf_reflective;
+
+// Ring
+	G4ScintillatorRingShape RingShape;
 };
 
 #endif

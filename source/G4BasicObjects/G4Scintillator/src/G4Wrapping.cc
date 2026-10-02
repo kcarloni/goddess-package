@@ -85,23 +85,37 @@ void G4Wrapping::ConstructWrappingVolumes()
 	// air gap between scintillator and wrapping
 	G4ThreeVector dimensions_airGap = Dimensions + G4ThreeVector(2 * AirGapThickness, 2 * AirGapThickness, 2 * AirGapThickness);
 	G4VSolid * airGap_solid = 0;
-	if(AirGapThickness) airGap_solid = new G4Box("airGap_solid", dimensions_airGap.x() / 2., dimensions_airGap.y() / 2., dimensions_airGap.z() / 2.);
 
 	// first wrapping layer
 	G4ThreeVector dimensions_wrapping1 = dimensions_airGap + G4ThreeVector(2 * Wrapping1Thickness, 2 * Wrapping1Thickness, 2 * Wrapping1Thickness);
 
 	if(Wrapping2Exists) wrapping1_solid_name = WrappingName + "_firstLayer_solid";
 	else wrapping1_solid_name = WrappingName + "_solid";
-	G4VSolid * wrapping1_solid = new G4Box(wrapping1_solid_name, dimensions_wrapping1.x() / 2., dimensions_wrapping1.y() / 2., dimensions_wrapping1.z() / 2.);
+	G4VSolid * wrapping1_solid;
 
 	// second wrapping layer
-	G4VSolid * wrapping2_solid;
-	if(Wrapping2Exists)
-	{
-		G4ThreeVector dimensions_wrapping2 = dimensions_wrapping1 + G4ThreeVector(2 * Wrapping2Thickness, 2 * Wrapping2Thickness, 2 * Wrapping2Thickness);
+	G4VSolid * wrapping2_solid = 0;
+	if(Wrapping2Exists) wrapping2_solid_name = WrappingName + "_secondLayer_solid";
 
-		wrapping2_solid_name = WrappingName + "_secondLayer_solid";
-		wrapping2_solid = new G4Box(wrapping2_solid_name, dimensions_wrapping2.x() / 2., dimensions_wrapping2.y() / 2., dimensions_wrapping2.z() / 2.);
+	if(ScintiToBeWrapped_physical->IsRing())
+	{
+		// ring tile: the same layering as for box tiles, with each box replaced by the ring's shape grown by the same amount
+		if(AirGapThickness) airGap_solid = ScintiToBeWrapped_physical->GetGrownRingSolid(AirGapThickness, "airGap_solid");
+		wrapping1_solid = ScintiToBeWrapped_physical->GetGrownRingSolid(AirGapThickness + Wrapping1Thickness, wrapping1_solid_name);
+		if(Wrapping2Exists) wrapping2_solid = ScintiToBeWrapped_physical->GetGrownRingSolid(AirGapThickness + Wrapping1Thickness + Wrapping2Thickness, wrapping2_solid_name);
+	}
+	else
+	{
+		if(AirGapThickness) airGap_solid = new G4Box("airGap_solid", dimensions_airGap.x() / 2., dimensions_airGap.y() / 2., dimensions_airGap.z() / 2.);
+
+		wrapping1_solid = new G4Box(wrapping1_solid_name, dimensions_wrapping1.x() / 2., dimensions_wrapping1.y() / 2., dimensions_wrapping1.z() / 2.);
+
+		if(Wrapping2Exists)
+		{
+			G4ThreeVector dimensions_wrapping2 = dimensions_wrapping1 + G4ThreeVector(2 * Wrapping2Thickness, 2 * Wrapping2Thickness, 2 * Wrapping2Thickness);
+
+			wrapping2_solid = new G4Box(wrapping2_solid_name, dimensions_wrapping2.x() / 2., dimensions_wrapping2.y() / 2., dimensions_wrapping2.z() / 2.);
+		}
 	}
 
 

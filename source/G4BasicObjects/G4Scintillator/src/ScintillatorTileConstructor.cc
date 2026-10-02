@@ -98,7 +98,8 @@ vector<G4ScintillatorTile *> ScintillatorTileConstructor::ConstructScintillators
 									     SurfaceModel,
 									     SurfaceFinish,
 									     DataStorage,
-									     replication_transf );
+									     replication_transf,
+									     ScintillatorRingShape );
 
 		objectsVector.push_back(scintillator);
 	}
@@ -163,7 +164,8 @@ G4ScintillatorTile * ScintillatorTileConstructor::ConstructScintillator( G4Three
 								    PropertyTools,
 								    SurfaceModel,
 								    SurfaceFinish,
-								    DataStorage );
+								    DataStorage,
+								    ScintillatorRingShape );
 
 	// reset to the default values
 	SetDefaults();
@@ -319,6 +321,9 @@ void ScintillatorTileConstructor::SetDefaults()
 
 	/** - path to the file containing the the properties of the twin tile's reflective layer \code ScintillatorTwinTilePropertyFile = ""; \endcode */
 	ScintillatorTwinTilePropertyFile = "";
+
+	/** - shape of the G4ScintillatorTile, if it is to be a ring tile \code ScintillatorRingShape = G4ScintillatorRingShape(); \endcode (i.e. disabled: a box tile) */
+	ScintillatorRingShape = G4ScintillatorRingShape();
 
 	/** - G4Wrapping%'s mother volume \code WrappingMotherVolume_physical = 0; \endcode */
 	WrappingMotherVolume_physical = 0;

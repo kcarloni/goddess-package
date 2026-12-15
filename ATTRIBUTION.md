@@ -80,6 +80,18 @@ Relative to the inherited state, the changes in this repository are:
   faced away from its fibre and detected nothing. Below the cut a negative
   z-component now means antiparallel, and the cut is applied to the normalized
   direction.
+- Air gaps between joined fibre pieces, in `G4Fibre`. Two causes, each leaving
+  a ~1 nm gap that reflects light back along the fibre (Geant4 has no
+  frustrated total internal reflection):
+  - A bent piece's start angle came from `acos`, which near 0° and 180° turns a
+    rounding error in the start point into an angle error of ~1e-8 rad, moving
+    the whole bend ~1 nm along its arc. It now comes from `atan2`.
+  - Each fibre layer is cut into the part inside its mother and the part
+    outside, and a part was dropped when the Monte-Carlo estimate of its volume
+    came out 0. For the 1 nm end volume at a tilted fibre end the estimate is
+    often 0 although the volume is there, while the fibre body still leaves
+    room for it. A part whose mother is the world holds the whole layer and is
+    now always kept.
 
 **Build and integration**
 

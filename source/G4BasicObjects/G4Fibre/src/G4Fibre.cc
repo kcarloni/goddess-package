@@ -422,7 +422,11 @@ std::vector<boost::any> G4Fibre::ConstructFibreLayerLogical( G4Transform3D trans
 	volumeName = nameBase + "_(inside " + MotherVolume_physical->GetName() + ")";
 	G4VSolid * fibreLayerIntersection_solid = new G4IntersectionSolid((volumeName + "_solid").c_str(), fibreLayer_solid, MotherVolume_solid, transformationInsideMother.inverse());
 
-	if(fabs(fibreLayerIntersection_solid->GetCubicVolume()) < 1e-12) fibreLayerIntersection_solid = 0;
+	// Drop the part inside the mother if it is empty. GetCubicVolume() of a Boolean solid is a Monte-Carlo
+	// estimate, and for a 1 nm end volume at a tilted fibre end it often comes out as 0 although the volume
+	// is there; the fibre body still leaves room for it, so dropping it leaves a 1 nm air gap that reflects
+	// light. A mother with no mother of its own is the world, which holds the whole fibre: keep the part.
+	if(MotherVolume_physical->GetMotherLogical() && fabs(fibreLayerIntersection_solid->GetCubicVolume()) < 1e-12) fibreLayerIntersection_solid = 0;
 
 	solids.push_back(fibreLayerIntersection_solid);
 	solids.push_back(volumeName);
@@ -1384,8 +1388,11 @@ void G4Fibre::GenerateTransformation(G4String fibreType)
 				startPoint_rel /= startPoint_rel.mag();
 				startPoint_rel.transform(fibreRotation_rel.inverse());
 
-				if(startPoint_rel.y() < 0) BendingStartAngle = 180. * CLHEP::deg + acos(- startPoint_rel.x());
-				else BendingStartAngle = acos(startPoint_rel.x());
+				// atan2 rather than acos: near 0 deg and 180 deg acos turns a rounding error in x into an
+				// angle error of ~1e-8 rad, which moves the whole bend by ~1 nm along its arc and opens an
+				// air gap at one end that reflects light.
+				BendingStartAngle = atan2(startPoint_rel.y(), startPoint_rel.x());
+				if(BendingStartAngle < 0) BendingStartAngle += 360. * CLHEP::deg;
 			}
 		}
 	}

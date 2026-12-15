@@ -70,6 +70,17 @@ Relative to the inherited state, the changes in this repository are:
   Y11-300 round 1 mm fibre, a 1 mm air-gap fibre coupling, Fermilab
   scintillator, TiO2 wrapping, and an aluminum twin-tile reflector.
 
+**Bug fixes**
+
+- Orientation of a direction nearly antiparallel to the z-axis, in
+  `G4PhotonDetector`, `G4OpticalCoupling`, `G4Fibre` and
+  `GeneralParticleSource`. Each tests a direction against the z-axis and, within
+  1e-12 of it, decided "antiparallel" only on exact equality with -z, so a
+  direction off -z by rounding (1e-17) got no rotation: a photon detector then
+  faced away from its fibre and detected nothing. Below the cut a negative
+  z-component now means antiparallel, and the cut is applied to the normalized
+  direction.
+
 **Build and integration**
 
 - `CMakeLists.txt` throughout: headers are exposed via

@@ -1341,7 +1341,9 @@ void G4Fibre::GenerateTransformation(G4String fibreType)
 
 		// get rotation parameters for positioning the fibre
 		G4ThreeVector originAxis(0, 0, 1);   // the fibre is originally generated parallel to (straight fibre) or circularly around (bent fibre) the z-axis
-		G4ThreeVector rotationAxis = originAxis.cross(fibreAxis);
+		// Normalized so the 1e-12 cut is an angle. Below the cut the fibre axis is (anti)parallel to
+		// the z-axis within that angle, so a negative z-component means antiparallel.
+		G4ThreeVector rotationAxis = originAxis.cross(fibreAxis.unit());
 
 		G4double alpha = 0.;
 		G4ThreeVector referenceAxis(0, 1, 0);
@@ -1349,7 +1351,7 @@ void G4Fibre::GenerateTransformation(G4String fibreType)
 		{
 			alpha = fibreAxis.angle(originAxis);
 		}
-		else if(fibreAxis / fibreAxis.mag() == - originAxis)
+		else if(fibreAxis * originAxis < 0)
 		{
 			alpha = 180. * CLHEP::deg;
 			rotationAxis = referenceAxis;

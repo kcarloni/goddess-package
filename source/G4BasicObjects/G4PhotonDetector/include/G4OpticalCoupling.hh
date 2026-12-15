@@ -99,13 +99,15 @@ public:
 
 		// Determine rotation parameters for given surface normal.
 		G4ThreeVector originalSurfaceNormal(0, 0, 1);
-		G4ThreeVector rotationAxis = originalSurfaceNormal.cross(SurfaceNormal_rel);
+		// Normalized so the 1e-12 cut is an angle. Below the cut the normal is (anti)parallel to
+		// the z-axis within that angle, so a negative z-component means antiparallel.
+		G4ThreeVector rotationAxis = originalSurfaceNormal.cross(SurfaceNormal_rel.unit());
 		G4double rotationAngle = 0.;
 		if(fabs(rotationAxis.mag()) > 1e-12)
 		{
 			rotationAngle = acos(originalSurfaceNormal * SurfaceNormal_rel / (originalSurfaceNormal.mag() * SurfaceNormal_rel.mag()));
 		}
-		else if(SurfaceNormal_rel == -originalSurfaceNormal)
+		else if(SurfaceNormal_rel * originalSurfaceNormal < 0)
 		{
 			rotationAngle = 180. * CLHEP::deg;
 			rotationAxis = G4ThreeVector(1, 0, 0);

@@ -257,12 +257,13 @@ void GeneralParticleSource::GeneratePrimaries(G4Event* event) {
 		G4ThreeVector dicingPlaneNormal(0, 0, 1);
 		// Determine rotation parameters for given surface normal.
 		G4ThreeVector sourcePlaneNormal = messenger->getSourceSurfaceNormal();
-		G4ThreeVector rotationAxis = dicingPlaneNormal.cross(sourcePlaneNormal);
+		// Normalized so the 1e-12 cut is an angle; below it, a negative z-component means antiparallel.
+		G4ThreeVector rotationAxis = dicingPlaneNormal.cross(sourcePlaneNormal.unit());
 		G4double rotationAngle = 0.;
 		if (fabs(rotationAxis.mag()) > 1e-12) {
 			rotationAngle = acos(
 					dicingPlaneNormal * sourcePlaneNormal / (dicingPlaneNormal.mag() * sourcePlaneNormal.mag()));
-		} else if (sourcePlaneNormal == -dicingPlaneNormal) {
+		} else if (sourcePlaneNormal * dicingPlaneNormal < 0) {
 			rotationAngle = 180. * CLHEP::deg;
 		}
 		// Dice position.

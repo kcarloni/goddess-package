@@ -66,6 +66,11 @@ Relative to the inherited state, the changes in this repository are:
   bounding-box pre-filter for the fibre-layer overlap tests (a large speedup
   when placing many fibres), plus a guard against an out-of-range access in
   `GrandMotherAndAuntVolumes`.
+- `G4BasicObjects/G4Scintillator/G4Wrapping` — an open-ends option
+  (`ScintillatorTileConstructor::SetWrappingOpenEnds()`): the wrapping becomes
+  a sleeve over the four faces parallel to the tile's local z axis and leaves
+  the two faces normal to it bare, as the cut ends of an extruded bar with a
+  co-extruded reflector. Box tiles without a dimple only.
 - Additional material property files under `MaterialProperties/`: Kuraray
   Y11-300 round 1 mm fibre, a 1 mm air-gap fibre coupling, Fermilab
   scintillator, TiO2 wrapping, and an aluminum twin-tile reflector.
@@ -92,6 +97,15 @@ Relative to the inherited state, the changes in this repository are:
     often 0 although the volume is there, while the fibre body still leaves
     room for it. A part whose mother is the world holds the whole layer and is
     now always kept.
+
+- Scintillator/wrapping border surfaces, in `G4Wrapping`. The wrapping took
+  over the scintillator/mother border surface by re-pointing it at the
+  wrapping (`SetPhysicalVolumes`). Since Geant4 10.7 border surfaces are
+  looked up by the volume pair they were built with, so the surface stayed
+  filed under scintillator/mother: every unwrapped face of the scintillator
+  then reflected like the wrapping. The wrapping now builds its own
+  scintillator/wrapping surfaces and leaves the scintillator/mother ones in
+  place. A fully wrapped tile is unaffected, since it has no unwrapped face.
 
 **Build and integration**
 

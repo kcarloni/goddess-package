@@ -255,6 +255,17 @@ public:
 		WrappingCutVolumesSet = true;
 	}
 
+	/**
+	 *  Function to leave the two faces of the G4ScintillatorTile normal to its local z axis unwrapped (box tiles without a dimple only).\n
+	 *  If this function is <b> not </b> used, the G4Wrapping covers all faces.
+	 *
+	 *  <b> The value set by this function will only apply to the very next G4Wrapping object that is created! </b>
+	 */
+	void SetWrappingOpenEnds()
+	{
+		WrappingOpenEnds = true;
+	}
+
 
 
 	/**
@@ -301,6 +312,7 @@ private:
 	G4String WrappingName;
 	G4bool WrappingCutVolumesSet;
 	std::vector<G4VPhysicalVolume *> WrappingCutVolumes;
+	G4bool WrappingOpenEnds;
 };
 
 #endif

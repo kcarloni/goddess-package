@@ -97,6 +97,27 @@ void G4Wrapping::ConstructWrappingVolumes()
 	G4VSolid * wrapping2_solid = 0;
 	if(Wrapping2Exists) wrapping2_solid_name = WrappingName + "_secondLayer_solid";
 
+	// open ends: the wrapping is a sleeve over the four faces parallel to the tile's local z axis, flush with its two
+	// faces normal to it, which stay bare (as the cut ends of an extruded bar with a co-extruded reflector)
+	if(OpenEnds)
+	{
+		if(ScintiToBeWrapped_physical->IsRing() || ScintiToBeWrapped_physical->HasDimple())
+		{
+			std::cerr <<
+			std::endl << "##########" <<
+			std::endl << "# ERROR:" <<
+			std::endl << "# G4Wrapping::ConstructWrappingVolumes():" <<
+			std::endl << "# Open ends are only supported for box tiles without a dimple." <<
+			std::endl << "##########" <<
+			std::endl << std::endl;
+
+			CriticalErrorOccured = true;
+			return;
+		}
+		dimensions_airGap.setZ(Dimensions.z());
+		dimensions_wrapping1.setZ(Dimensions.z());
+	}
+
 	if(ScintiToBeWrapped_physical->IsRing())
 	{
 		// ring tile: the same layering as for box tiles, with each box replaced by the ring's shape grown by the same amount
@@ -113,6 +134,7 @@ void G4Wrapping::ConstructWrappingVolumes()
 		if(Wrapping2Exists)
 		{
 			G4ThreeVector dimensions_wrapping2 = dimensions_wrapping1 + G4ThreeVector(2 * Wrapping2Thickness, 2 * Wrapping2Thickness, 2 * Wrapping2Thickness);
+			if(OpenEnds) dimensions_wrapping2.setZ(Dimensions.z());
 
 			wrapping2_solid = new G4Box(wrapping2_solid_name, dimensions_wrapping2.x() / 2., dimensions_wrapping2.y() / 2., dimensions_wrapping2.z() / 2.);
 		}
@@ -140,11 +162,17 @@ void G4Wrapping::ConstructWrappingVolumes()
 		}
 	}
 
-	// cut air gap and scintillator
-	if(airGap_solid) wrapping1_solid = new G4SubtractionSolid(wrapping1_solid_name, wrapping1_solid, airGap_solid, G4Transform3D());
+	// cut air gap and scintillator (with open ends: a box with the air gap's cross section, longer than the sleeve, so the cut runs through)
+	if(OpenEnds)
+	{
+		G4VSolid * openEnds_solid = new G4Box("openEnds_solid", dimensions_airGap.x() / 2., dimensions_airGap.y() / 2., Dimensions.z() / 2. + 1. * CLHEP::mm);
+		wrapping1_solid = new G4SubtractionSolid(wrapping1_solid_name, wrapping1_solid, openEnds_solid, G4Transform3D());
+		if(Wrapping2Exists) wrapping2_solid = new G4SubtractionSolid(wrapping2_solid_name, wrapping2_solid, openEnds_solid, G4Transform3D());
+	}
+	else if(airGap_solid) wrapping1_solid = new G4SubtractionSolid(wrapping1_solid_name, wrapping1_solid, airGap_solid, G4Transform3D());
 	else wrapping1_solid = new G4SubtractionSolid(wrapping1_solid_name, wrapping1_solid, ScintiToBeWrapped_physical->GetScintillator_solidVolume(), G4Transform3D());
 
-	if(Wrapping2Exists)
+	if(Wrapping2Exists && !OpenEnds)
 	{
 		if(airGap_solid) wrapping2_solid = new G4SubtractionSolid(wrapping2_solid_name, wrapping2_solid, airGap_solid, G4Transform3D());
 		else wrapping2_solid = new G4SubtractionSolid(wrapping2_solid_name, wrapping2_solid, ScintiToBeWrapped_physical->GetScintillator_solidVolume(), G4Transform3D());
@@ -741,31 +769,12 @@ void G4Wrapping::ConstructWrappingSurface()
 	new G4LogicalSkinSurface("Wrapping1 Surface", Wrapping1_physical->GetLogicalVolume(), OptSurf_MotherWrapping1);
 	if(!AirGapThickness)
 	{
-		G4LogicalBorderSurface * OptBorderSurf_ScintiWrapping = G4LogicalBorderSurface::GetSurface(ScintiToBeWrapped_physical->GetScintillator_physicalVolume(), MotherVolume_physical);
-
-		if(OptBorderSurf_ScintiWrapping)
-		{
-			OptBorderSurf_ScintiWrapping->SetSurfaceProperty(OptSurf_MotherWrapping1);
-			OptBorderSurf_ScintiWrapping->SetPhysicalVolumes(ScintiToBeWrapped_physical->GetScintillator_physicalVolume(), Wrapping1_physical);
-			OptBorderSurf_ScintiWrapping->SetName("Scintillator/Wrapping1 Surface");
-		}
-		else
-		{
-			new G4LogicalBorderSurface("Scintillator/Wrapping1 Surface", ScintiToBeWrapped_physical->GetScintillator_physicalVolume(), Wrapping1_physical, OptSurf_MotherWrapping1);
-		}
-
-		G4LogicalBorderSurface * OptBorderSurf_WrappingScinti = G4LogicalBorderSurface::GetSurface(MotherVolume_physical, ScintiToBeWrapped_physical->GetScintillator_physicalVolume());
-
-		if(OptBorderSurf_WrappingScinti)
-		{
-			OptBorderSurf_WrappingScinti->SetSurfaceProperty(OptSurf_MotherWrapping1);
-			OptBorderSurf_WrappingScinti->SetPhysicalVolumes(Wrapping1_physical, ScintiToBeWrapped_physical->GetScintillator_physicalVolume());
-			OptBorderSurf_WrappingScinti->SetName("Scintillator/Wrapping1 Surface");
-		}
-		else
-		{
-			new G4LogicalBorderSurface("Wrapping1/Scintillator Surface", Wrapping1_physical, ScintiToBeWrapped_physical->GetScintillator_physicalVolume(), OptSurf_MotherWrapping1);
-		}
+		// New scintillator/wrapping surfaces; the scintillator/mother ones stay as they are. Geant4 (since 10.7) files a
+		// border surface under the volume pair it was built with, so re-pointing the scintillator/mother surface at the
+		// wrapping (SetPhysicalVolumes) left it filed under scintillator/mother, where it made every unwrapped face of the
+		// scintillator (open ends) reflect like the wrapping.
+		new G4LogicalBorderSurface("Scintillator/Wrapping1 Surface", ScintiToBeWrapped_physical->GetScintillator_physicalVolume(), Wrapping1_physical, OptSurf_MotherWrapping1);
+		new G4LogicalBorderSurface("Wrapping1/Scintillator Surface", Wrapping1_physical, ScintiToBeWrapped_physical->GetScintillator_physicalVolume(), OptSurf_MotherWrapping1);
 	}
 
 	if(Wrapping2Exists)

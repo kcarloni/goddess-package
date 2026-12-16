@@ -52,7 +52,8 @@ public:
 		    PropertyToolsManager * propertyTools,		/**< pointer to the PropertyToolsManager that is to be used */
 		    G4OpticalSurfaceModel surfaceModel,			/**< model for the optical surfaces */
 		    G4OpticalSurfaceFinish surfaceFinish,		/**< finish for the optical surfaces */
-		    GODDeSS_DataStorage * dataStorage			/**< pointer to the GODDeSS_DataStorage that is to be used */
+		    GODDeSS_DataStorage * dataStorage,			/**< pointer to the GODDeSS_DataStorage that is to be used */
+		    G4bool open_ends = false				/**< leave the G4ScintillatorTile%'s two faces normal to its local z axis unwrapped ("true" or "false"; box tiles without a dimple only) */
 		  )
 	// initialising the variables (doing it with default values, "" or "0" is just to prevent errors from wrongly initialised variables), this has to be done in the order of their appearance in the hh-file:
 	: SearchOverlaps(searchOverlaps)
@@ -65,6 +66,7 @@ public:
 	, ScintiToBeWrapped_physical(scinti_to_be_wrapped)
 	, WrappingName(wrapping_name)
 	, CutVolumes(cut_volumes)
+	, OpenEnds(open_ends)
 	{
 		// set default values
 		SetDefaults();
@@ -339,6 +341,7 @@ private:
 	G4Transform3D Transformation;
 	G4String WrappingName;
 	std::vector<G4VPhysicalVolume *> CutVolumes;
+	G4bool OpenEnds;
 	G4VPhysicalVolume * Wrapping1_physical;
 	G4VPhysicalVolume * Wrapping2_physical;
 	G4OpticalSurface * OptSurf_MotherWrapping1;

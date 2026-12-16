@@ -229,7 +229,8 @@ G4Wrapping * ScintillatorTileConstructor::ConstructWrapping( G4ScintillatorTile*
 					       PropertyTools,
 					       SurfaceModel,
 					       SurfaceFinish,
-					       DataStorage);
+					       DataStorage,
+					       WrappingOpenEnds);
 
 	// reset to the default values
 	SetDefaults();
@@ -338,4 +339,7 @@ void ScintillatorTileConstructor::SetDefaults()
  else WrappingCutVolumes.clear(); \endcode */
 	if(WrappingCutVolumes.size() == 0) WrappingCutVolumes = std::vector<G4VPhysicalVolume *>();
 	else WrappingCutVolumes.clear();
+
+	/** - G4bool, if the G4Wrapping is to leave the tile's faces normal to its local z axis bare \code WrappingOpenEnds = false; \endcode */
+	WrappingOpenEnds = false;
 }
